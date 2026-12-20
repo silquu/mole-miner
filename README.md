@@ -4,8 +4,6 @@ A small browser game about a mole miner. Dig down, collect ore, sell it on the s
 
 **[▶ Play the game](https://silquu.github.io/mole-miner/)**
 
-![Screenshot](screenshot.png)
-
 ## How to play
 
 - Move with **WASD** or the **arrow keys**. Hold a direction to keep digging.
