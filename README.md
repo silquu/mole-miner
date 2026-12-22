@@ -16,24 +16,3 @@ A small browser game about a mole miner. Dig down through six layers of rock, co
 
 On a phone, use the on-screen arrows.
 
-## Layers and ores
-
-| Depth | Layer | Ores |
-| --- | --- | --- |
-| 0–25 m | Earth | coal, copper |
-| 25–55 m | Stone | iron, silver |
-| 55–90 m | Granite | gold, ruby |
-| 90–130 m | Basalt | emerald, sapphire |
-| 130–180 m | Obsidian | amethyst, diamond |
-| 180 m and below | Magma | mithril, magma heart |
-
-Layers blend into each other, so there is no hard line between them.
-
-## Run it locally
-
-No build step and no dependencies. Download `index.html` and open it in a browser.
-
-## Changelog
-
-- **1.1**: ore layers, many new ores, ore weight and backpack slots, new top panel, mining and walking animations.
-- **1.0**: first public version.
