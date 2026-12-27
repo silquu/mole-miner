@@ -40,7 +40,7 @@ button:disabled{background:var(--panel);color:var(--dim);cursor:default}
 .pad .u{grid-column:2;grid-row:1}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
 .shop{display:grid;gap:6px}.warm{margin:-2px 0 10px}.wl{display:flex;justify-content:space-between;align-items:center}.warm small{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}.warm em{font-style:normal;font-size:12px;color:var(--dim)}.flame{display:inline-block;width:.7em;height:.95em;margin-right:6px;background:#ff9a3c;clip-path:polygon(50% 0,85% 40%,100% 70%,75% 100%,25% 100%,0 70%,18% 38%,38% 55%);vertical-align:-2px}#wb.hot{background:linear-gradient(90deg,#ff7a2f,#ffc24a)}#wb.mid{background:linear-gradient(90deg,#ffc24a,#cfe9ff)}#wb.cold{background:linear-gradient(90deg,#8fd9ff,#e6f6ff);animation:pl .8s infinite alternate}@keyframes pl{from{opacity:.65}to{opacity:1}}.ghost{margin-top:8px;background:transparent;color:var(--ink);border:1px solid var(--line)}.ov button[hidden]{display:none}.coin{display:inline-block;width:.8em;height:.8em;margin-left:5px;border-radius:50%;background:#ffd54a;border:2px solid #c98f14;box-shadow:inset 0 0 0 2px #ffe58a;vertical-align:-1px}.bolt{display:inline-block;width:.75em;height:.95em;margin-left:5px;background:#7ff3ff;clip-path:polygon(50% 0,100% 38%,50% 100%,0 38%);vertical-align:-2px}
 .shop button{display:flex;justify-content:space-between;text-align:left}.up{display:inline-block;width:.8em;height:.9em;margin-right:7px;background:currentColor;clip-path:polygon(50% 0,100% 50%,70% 50%,70% 100%,30% 100%,30% 50%,0 50%);vertical-align:-1px}
-.help{color:var(--dim);font-size:13px;margin-top:12px}
+#si{margin:0 4px 0 0}.help{color:var(--dim);font-size:13px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -49,8 +49,8 @@ button:disabled{background:var(--panel);color:var(--dim);cursor:default}
 <div class="game"><div class="left">
 <div class="hud">
 <div class="tile"><small>Глубина</small><b><span id="dp">0</span> м</b><em><i class="chip" id="lc"></i><span id="ly">Земля</span></em></div>
-<div class="tile"><small>Золото</small><b><span id="mn">0</span><i class="coin"></i></b><em id="shl" hidden><i class="bolt" style="margin:0 4px 0 0"></i><span id="sd">0</span> осколков</em></div>
-<div class="tile"><small>Рюкзак</small><b id="bg">0/5</b><div class="bar"><i id="eb"></i></div><em>руда на <span id="bv">0</span><i class="coin"></i><span id="bsw" hidden> + <span id="bsv">0</span><i class="bolt" style="margin-left:3px"></i></span></em></div>
+<div class="tile"><small id="ml">Золото</small><b><span id="mn">0</span><i class="coin" id="mi"></i></b><em id="sub" hidden><i id="si"></i> <span id="sd">0</span> <span id="sw"></span></em></div>
+<div class="tile"><small>Рюкзак</small><b id="bg">0/5</b><div class="bar"><i id="eb"></i></div><em>руда на <span id="bv">0</span><i class="coin" id="bi"></i></em></div>
 </div>
 <div class="warm" id="warm" hidden><div class="wl"><small><i class="flame"></i>Тепло</small><em id="wt"></em></div><div class="bar"><i id="wb"></i></div></div>
 <div class="wrap">
@@ -173,8 +173,10 @@ function bagVals(){var g=groups(),a=0,b=0;Object.keys(g).forEach(function(c){if(
 function bagVal(){var g=groups(),t=0;Object.keys(g).forEach(function(c){t+=g[c].val});return t}
 function hud(){
   dirty=true;
-  $('dp').textContent=py;$('ly').textContent=LN[layerIdx(py)];$('lc').style.background=GROUND[LAYERS[layerIdx(py)].g].c;$('mn').textContent=money;$('sd').textContent=shards;$('shl').hidden=!unlocked;
-  $('bg').textContent=used()+'/'+cap;var bv=bagVals();$('bv').textContent=bv[0];$('bsv').textContent=bv[1];$('bsw').hidden=!bv[1];
+  $('dp').textContent=py;$('ly').textContent=LN[layerIdx(py)];$('lc').style.background=GROUND[LAYERS[layerIdx(py)].g].c;var ice=map==1;
+  $('ml').textContent=ice?'Осколки':'Золото';$('mn').textContent=ice?shards:money;$('mi').className=ice?'bolt':'coin';
+  $('sd').textContent=ice?money:shards;$('si').className=ice?'coin':'bolt';$('sw').textContent=ice?'золота':'осколков';$('sub').hidden=!unlocked;
+  $('bg').textContent=used()+'/'+cap;$('bv').textContent=bagVals()[ice?1:0];$('bi').className=ice?'bolt':'coin';
   var eb=$('eb');eb.style.width=Math.min(100,used()/cap*100)+'%';eb.style.background=used()>=cap?'var(--bad)':'var(--acc)';
 }
 function mesta(n){var m=n%100,d=n%10;return n+((m>10&&m<15)?' мест':d==1?' место':(d>1&&d<5)?' места':' мест')}
@@ -200,7 +202,7 @@ function shop(){
   else{c=costOf('pack',n);row(PN[tierOf(n)]+' рюкзак +'+mesta(pack+2)+' (ур. '+n+')',n>10&&!unlocked?'нужны осколки':c,n>10&&!unlocked?0:(n>10?'s':'g'),n>10?(unlocked&&shards>=c):money>=c,'pack')}
   if(unlocked){
     var hd=document.createElement('div');hd.className='sh';hd.style.marginTop='12px';hd.textContent='Ледяные улучшения';s.appendChild(hd);
-    if(heat>=5)row('Обогрев: максимум','макс',0,false);else row('Обогрев: дольше без костра (ур. '+(heat+1)+')',HC[heat],'s',shards>=HC[heat],'heat');
+    if(heat>=5)row('Обогрев: максимум','макс',0,false);else row('Обогрев (ур. '+(heat+1)+')',HC[heat],'s',shards>=HC[heat],'heat');
   }else if(portalSeen){
     var h2=document.createElement('div');h2.className='sh';h2.style.marginTop='12px';h2.textContent='Древний портал';s.appendChild(h2);
     row('Активировать портал в ледяные пещеры',PORTAL,'g',money>=PORTAL,'portal');
@@ -433,7 +435,7 @@ function updWarm(){
   var w=$('warm');w.hidden=map!=1;if(map!=1)return;
   var b=$('wb');b.style.width=Math.max(0,warm)+'%';b.className=warm>55?'hot':warm>25?'mid':'cold';
   var dr=100/(60+30*heat)*[1,1.25,1.5][layerIdx(py)];
-  $('wt').textContent=py>0?'~'+Math.ceil(Math.max(0,warm)/dr)+' с':(Math.abs(px-FIREX)<=1?'греешься у костра':'иди к костру');
+  $('wt').textContent=py>0?'~'+Math.ceil(Math.max(0,warm)/dr)+' с':'';
 }
 function drawFrost(){
   if(map!=1||warm>=60)return;
