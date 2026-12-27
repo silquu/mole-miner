@@ -510,7 +510,7 @@ function portalHere(){
 }
 function askPortal(t){
   playing=false;job=null;
-  overlay(t?'Ледяные пещеры':'Вернуться в шахту','Портал ведёт '+(t?'в холодные пещеры. Золота там нет: добывают ледяные осколки на улучшения. Под землёй ты мёрзнешь, греться нужно у костра на поверхности. Если замёрзнешь, потеряешь всё, что в рюкзаке.':'обратно в обычную шахту. Всё, что ты там накопал, осталось на месте.'),t?'Войти':'Вернуться',function(){ov(false);travel(t);playing=true});
+  overlay(t?'Ледяные пещеры':'Вернуться в шахту','',t?'Войти':'Вернуться',function(){ov(false);travel(t);playing=true});
   var b2=$('ob2');b2.hidden=false;b2.textContent='Остаться';b2.onclick=function(){b2.hidden=true;ov(false);playing=true};
 }
 function travel(t){
