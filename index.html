@@ -388,27 +388,63 @@ function texture(g,x,y,X,Y,now){
     if(h(3)<.3)glows.push({t:'spark',x:a,y:b,k:Math.max(0,Math.sin(now/600+h(6)*20))});
   }
 }
-// неровный край породы, нависающий над туннелем
-function edge(X,Y,side,col,seed){
-  var i,pts=[],n=5,u,d;
-  for(i=0;i<=n;i++){u=i*CS/n;d=i==0||i==n?7:4+hash(seed+i,side*9+i)*11;pts.push([u,d])}
-  function m(u,d){return side==0?[X+u,Y+d]:side==1?[X+CS-d,Y+u]:side==2?[X+u,Y+CS-d]:[X+d,Y+u]}
-  function path(extra){cx.beginPath();var p=m(0,0);cx.moveTo(p[0],p[1]);pts.forEach(function(q){p=m(q[0],q[1]+extra);cx.lineTo(p[0],p[1])});p=m(CS,0);cx.lineTo(p[0],p[1]);cx.closePath();cx.fill()}
-  cx.fillStyle='rgba(0,0,0,.4)';path(7);
-  cx.fillStyle=col;path(0);
-  cx.fillStyle='rgba(0,0,0,.18)';path(-3);
-  line(pts.map(function(q){return m(q[0],q[1])}),side==2?'rgba(255,255,255,.28)':'rgba(255,255,255,.12)',2);
+// туннели: один общий неровный контур, поэтому на поворотах нет стыков
+function tunnelRock(x,y,X,Y,now){
+  var g=LAYERS[layerIdx(y)].g,n=[[x,y+1],[x-1,y],[x+1,y],[x,y-1]],i;
+  for(i=0;i<4;i++){var q=n[i];if(q[1]>0&&q[0]>=0&&q[0]<W&&q[1]<ROWS&&world[q[1]][q[0]]!=0){g=groundAt(q[0],q[1]);break}}
+  cx.fillStyle=GROUND[g].c;cx.fillRect(X,Y,CS+.5,CS+.5);
+  var keep=glows.length;texture(g,x,y,X,Y,now);glows.length=keep;
 }
-function tunnel(x,y,X,Y){
-  cx.fillStyle=GROUND[LAYERS[layerIdx(y)].g].c;cx.fillRect(X,Y,CS,CS);
-  cx.fillStyle='rgba(8,5,6,.68)';cx.fillRect(X,Y,CS,CS);
-  for(var i=0;i<5;i++)dot(X+hash(x+i,y)*76,Y+hash(y,x+i)*76,2+hash(i,x+y)*4,'rgba(255,255,255,.05)');
-  [[0,-1],[1,0],[0,1],[-1,0]].forEach(function(d,side){
-    var nx=x+d[0],ny=y+d[1];if(!solid(nx,ny))return;
-    var g=nx<0||nx>=W||ny>=ROWS?LAYERS[layerIdx(y)].g:groundAt(nx,ny);
-    edge(X,Y,side,GROUND[g].c,x*31+y*17);
+function drawTunnels(topf,top){
+  var y0=Math.max(1,top-1),y1=Math.min(ROWS-1,top+H+2),from={},list=[],x,y;
+  function open(x,y){
+    if(x<0||x>=W||y<0||y>y1)return false;
+    if(y==0)return y0==1&&world[1][x]==0; // вход в шахту с поверхности
+    return y>=y0&&world[y][x]==0;
+  }
+  function add(ax0,ay0,bx,by){var e={a:[ax0,ay0],b:[bx,by],done:false};(from[ax0+','+ay0]||(from[ax0+','+ay0]=[])).push(e);list.push(e)}
+  for(y=y0==1?0:y0;y<=y1;y++)for(x=0;x<W;x++){
+    if(!open(x,y))continue;
+    if(!open(x,y-1))add(x,y,x+1,y);
+    if(!open(x+1,y))add(x+1,y,x+1,y+1);
+    if(!open(x,y+1))add(x+1,y+1,x,y+1);
+    if(!open(x-1,y))add(x,y+1,x,y);
+  }
+  if(!list.length)return;
+  var path=new Path2D();
+  list.forEach(function(first){
+    if(first.done)return;
+    var e=first,pts=[];
+    while(e&&!e.done){
+      e.done=true;
+      var dx=e.b[0]-e.a[0],dy=e.b[1]-e.a[1];
+      [.14,.38,.62,.86].forEach(function(t){
+        var wx=e.a[0]+dx*t,wy=e.a[1]+dy*t,d=4+hash(wx*5.3,wy*7.1)*8;
+        pts.push([wx*CS-dy*d,(wy-topf)*CS+dx*d]);
+      });
+      var next=from[e.b[0]+','+e.b[1]]||[],pick2=null,best2=-2;
+      next.forEach(function(q){if(q.done)return;var turn=dx*(q.b[1]-q.a[1])-dy*(q.b[0]-q.a[0]);if(turn>best2){best2=turn;pick2=q}});
+      e=pick2;
+    }
+    var n=pts.length;
+    path.moveTo((pts[n-1][0]+pts[0][0])/2,(pts[n-1][1]+pts[0][1])/2);
+    for(var i=0;i<n;i++){var c=pts[i],m=pts[(i+1)%n];path.quadraticCurveTo(c[0],c[1],(c[0]+m[0])/2,(c[1]+m[1])/2)}
+    path.closePath();
   });
-  if(solid(x,y+1))for(var k=0;k<3;k++){var px2=X+10+hash(x*3+k,y)*60;cx.fillStyle='rgba(175,150,125,.55)';cx.beginPath();cx.ellipse(px2,Y+CS-9-hash(k,x)*4,3+hash(y,k)*4,3,0,0,7);cx.fill()}
+  cx.save();
+  var gy=(1-topf)*CS;cx.beginPath();cx.rect(0,gy,cv.width,cv.height-Math.min(0,gy));cx.clip();
+  cx.save();cx.clip(path);
+  cx.fillStyle='rgba(8,5,6,.7)';cx.fillRect(0,0,cv.width,cv.height);
+  cx.lineJoin='round';
+  cx.strokeStyle='rgba(0,0,0,.28)';cx.lineWidth=22;cx.stroke(path);
+  cx.lineWidth=10;cx.stroke(path);
+  for(y=y0;y<=y1;y++)for(x=0;x<W;x++){
+    if(world[y][x]!=0||!solid(x,y+1))continue;
+    for(var k=0;k<3;k++){cx.fillStyle='rgba(175,150,125,.5)';cx.beginPath();cx.ellipse(x*CS+14+hash(x*3+k,y)*52,(y-topf)*CS+CS-13-hash(k,x)*4,3+hash(y,k)*4,3,0,0,7);cx.fill()}
+  }
+  cx.restore();
+  cx.strokeStyle='rgba(255,255,255,.2)';cx.lineWidth=2;cx.stroke(path);
+  cx.restore();
 }
 function darkness(topf){
   var now=performance.now(),top=(1-topf)*CS;if(top>=cv.height)return;
@@ -471,7 +507,7 @@ function draw(){
   for(var j=0;j<=H;j++)for(var x=0;x<W;x++){
     var y=top+j;if(y>=ROWS)continue;var X=x*CS,Y=j*CS-off;if(y<0){cx.fillStyle=SKY[map];cx.fillRect(X,Y,CS,CS);continue}var c=world[y][x];if(job&&job.tx==x&&job.ty==y){X+=wob();Y+=wob()*.5}
     if(y==0){cx.fillStyle=SKY[map];cx.fillRect(X,Y,CS,CS);cx.fillStyle=TOPC[map];cx.fillRect(X,Y+CS-14,CS,14)}
-    else if(c==0)tunnel(x,y,X,Y);
+    else if(c==0)tunnelRock(x,y,X,Y,now);
     else{
       var ob=ORE[c],gn=groundAt(x,y);cx.fillStyle=GROUND[gn].c;cx.fillRect(X,Y,CS+.5,CS+.5);
       if(c==50){cx.fillStyle='rgba(255,130,50,.45)';cx.fillRect(X+10,Y+28,26,4);cx.fillRect(X+38,Y+50,30,4);cx.fillRect(X+22,Y+64,18,3)}
@@ -480,6 +516,7 @@ function draw(){
       if(ob){drawOre(ob,X,Y);if(isRare(c))glows.push({t:'ore',x:X+40,y:Y+40,c:ob.c,k:.6+.4*Math.sin(now/420+x*2+y)})}
     }
   }
+  drawTunnels(topf,top);
   darkness(topf);drawGlows();
   cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 17px Rubik,sans-serif';
   for(var m=Math.max(10,Math.ceil(top/10)*10);m<=top+H&&m<ROWS;m+=10)cx.fillText(m+' м',6,(m-topf)*CS+22);
